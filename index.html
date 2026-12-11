@@ -1,0 +1,640 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BMW CITY RACING 3D</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:white;font-family:Arial,sans-serif}
+canvas{display:block}
+button,select{padding:10px;border:1px solid #637789;border-radius:9px;background:#243443;color:white;font-size:14px}
+button:active{background:#16834e}
+#hud{position:fixed;top:8px;left:8px;z-index:5;background:#101d;padding:10px;border-radius:10px;font-size:12px;line-height:1.7}
+#speed{font-size:24px;color:#63ff9e;font-weight:bold}
+#top{position:fixed;top:8px;right:8px;z-index:5;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;width:55%}
+#top button{font-size:11px;padding:8px}
+#controls{position:fixed;bottom:10px;left:0;right:0;z-index:5;display:flex;justify-content:space-between;padding:0 8px;pointer-events:none}
+.pad{display:flex;gap:5px;align-items:end}
+.control{pointer-events:auto;min-width:46px;min-height:50px;touch-action:none;user-select:none}
+#gas{background:#167c40}#brake{background:#a52b2b}
+#status{position:fixed;bottom:115px;left:50%;transform:translateX(-50%);z-index:5;background:#111d;padding:8px;border-radius:8px;font-size:12px;white-space:nowrap}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#07131fee;padding:12px}
+.panel{width:min(460px,100%);max-height:90vh;overflow:auto;background:#172633;border:1px solid #526a7d;border-radius:16px;padding:20px;text-align:center}
+h1{color:#65ffa4;font-size:clamp(24px,6vw,38px)}
+.panel button{display:block;width:100%;margin-top:9px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:12px 0}
+.hidden{display:none!important}
+.small{font-size:12px;line-height:1.7;color:#ccd5dd}
+#problem{position:fixed;inset:0;z-index:100;background:#111820;color:white;padding:24px;overflow:auto}
+#problem pre{white-space:pre-wrap;color:#ffb6b6}
+</style>
+</head>
+<body>
+
+<div id="hud">
+<b>🚘 BMW CITY RACING 3D</b><br>
+Tezlik: <span id="speed">0</span> km/soat<br>
+Pul: $<span id="money">1000</span><br>
+Ob-havo: <span id="weatherText">Quyoshli</span><br>
+Politsiya: <span id="policeText">O‘chiq</span><br>
+Holat: <span id="modeText">Menyu</span>
+</div>
+
+<div id="top">
+<button id="cameraBtn">📷 Kamera</button>
+<button id="garageBtn">🔧 Garaj</button>
+<button id="weatherBtn">🌦 Ob-havo</button>
+<button id="policeBtn">🚔 Politsiya</button>
+<button id="saveBtn">💾 Saqlash</button>
+<button id="menuBtn">☰ Menyu</button>
+</div>
+
+<div id="status">O‘yin yuklanmoqda...</div>
+
+<div id="controls">
+ <div class="pad">
+  <button class="control" id="left">◀</button>
+  <button class="control" id="right">▶</button>
+ </div>
+ <div class="pad">
+  <button class="control" id="exitBtn">E 🚶</button>
+  <button class="control" id="brake">TORMOZ</button>
+  <button class="control" id="gas">GAZ ▲</button>
+ </div>
+</div>
+
+<div id="menu" class="overlay">
+ <div class="panel">
+  <h1>BMW CITY RACING 3D</h1>
+  <p>Katta ochiq shahar · Erkin haydash</p>
+  <p>🚘 Trafik · 🚶 Piyodalar · 🚔 Politsiya<br>🔧 Garaj · 🌦 Ob-havo · 💾 Saqlash</p>
+  <button id="startBtn" disabled>⏳ 3D YUKLANMOQDA...</button>
+  <button id="loadBtn" disabled>📂 SAQLANGAN O‘YINNI YUKLASH</button>
+  <p class="small">W/↑ gaz · S/↓ tormoz · A/D burilish<br>C kamera · E mashinaga kirish/tushish</p>
+  <p class="small">Muallifi: Botirov Boburjon</p>
+ </div>
+</div>
+
+<div id="garage" class="overlay hidden">
+ <div class="panel">
+  <h1>🔧 GARAJ</h1>
+  <div class="row">
+   <label>Mashina rangi</label>
+   <select id="carColor">
+    <option value="152b48">Ko‘k</option>
+    <option value="c51f2f">Qizil</option>
+    <option value="eeeeee">Oq</option>
+    <option value="111111">Qora</option>
+    <option value="31a86b">Yashil</option>
+    <option value="ffbb22">Sariq</option>
+   </select>
+  </div>
+  <div class="row">
+   <label>Dvigatel</label>
+   <select id="engine">
+    <option value="1">Standart — bepul</option>
+    <option value="1.4">Sport — $300</option>
+    <option value="2">Turbo — $700</option>
+   </select>
+  </div>
+  <button id="applyGarage">O‘ZGARISHLARNI QO‘LLASH</button>
+  <button id="repairBtn">TA’MIRLASH — $200</button>
+  <button id="closeGarage">YOPISH</button>
+  <p id="garageMessage"></p>
+ </div>
+</div>
+
+<div id="problem" class="hidden">
+ <h2>O‘yinni ishga tushirib bo‘lmadi</h2>
+ <p id="problemText">Xato aniqlanmoqda...</p>
+ <p>Internetni tekshiring. Agar xato takrorlansa, quyidagi xabarni yuboring.</p>
+ <pre id="errorDetails"></pre>
+ <button onclick="location.reload()">QAYTA URINISH</button>
+</div>
+
+<script>
+/* Kutubxonani tekshirish va ikkita manbadan yuklash */
+function loadThree(url){
+ return new Promise((resolve,reject)=>{
+  const s=document.createElement("script");
+  s.src=url;
+  s.onload=()=>window.THREE?resolve():reject(Error("Three.js topilmadi"));
+  s.onerror=()=>reject(Error("Kutubxona yuklanmadi: "+url));
+  document.head.appendChild(s);
+ });
+}
+
+async function boot(){
+ const urls=[
+  "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js",
+  "https://unpkg.com/three@0.160.0/build/three.min.js"
+ ];
+ let loaded=false,lastError=null;
+
+ for(const url of urls){
+  try{
+   if(!window.THREE)await loadThree(url);
+   if(window.THREE){loaded=true;break;}
+  }catch(e){lastError=e;}
+ }
+
+ if(!loaded){
+  showProblem(
+   "Three.js kutubxonasi yuklanmadi.",
+   String(lastError||"Internet yoki CDN ulanishini tekshiring.")
+  );
+  return;
+ }
+
+ try{
+  startGame();
+ }catch(e){
+  console.error(e);
+  showProblem("O‘yin kodida xato yuz berdi.",e.stack||String(e));
+ }
+}
+
+function showProblem(message,details){
+ document.getElementById("problemText").textContent=message;
+ document.getElementById("errorDetails").textContent=details;
+ document.getElementById("problem").classList.remove("hidden");
+ document.getElementById("menu").classList.add("hidden");
+ document.getElementById("status").textContent="Xatolik";
+}
+
+function startGame(){
+"use strict";
+
+const $=id=>document.getElementById(id);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+let scene,camera,renderer,clock,car,person=null,policeCar=null;
+let started=false,paused=false,onFoot=false;
+let speed=0,yaw=0,steer=0,money=1000,enginePower=1;
+let cameraMode=0,weatherMode=0,policeActive=false;
+let policeCooldown=0,carColor=0x152b48;
+const keys={},traffic=[],pedestrians=[],buildings=[],rain=[];
+const roads=[-400,-200,0,200,400],SIDEWALK=13.5;
+
+function mat(c,r=.8,m=0){
+ return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+}
+function box(p,w,h,d,m,x,y,z){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+ o.position.set(x,y,z);p.add(o);return o;
+}
+function cylinder(p,rt,rb,h,m,x,y,z){
+ const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,10),m);
+ o.position.set(x,y,z);p.add(o);return o;
+}
+
+function createCar(color){
+ const g=new THREE.Group(),body=mat(color,.28,.3);
+ const black=mat(0x151719),glass=mat(0x86b6cb,.2);
+ box(g,1.95,.58,4.4,body,0,.7,0);
+ box(g,1.65,.15,1,body,0,1,-1.6);
+ box(g,1.65,.15,.9,body,0,1,1.6);
+ box(g,1.55,.65,1.9,glass,0,1.2,-.1);
+ box(g,1.65,.1,2,body,0,1.54,-.1);
+ box(g,1.95,.18,.2,black,0,.46,-2.23);
+ box(g,1.95,.18,.2,black,0,.46,2.23);
+
+ for(const x of [-.65,.65]){
+  box(g,.4,.14,.05,mat(0xfff2c9),x,.8,-2.24);
+  box(g,.4,.14,.05,mat(0xff1818),x,.8,2.24);
+ }
+ const wheels=[];
+ for(const x of [-1,1])for(const z of [-1.4,1.4]){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.24,12),black);
+  w.rotation.z=Math.PI/2;w.position.set(x,.4,z);g.add(w);wheels.push(w);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.25,10),mat(0xb9c4ce,.2,.7));
+  hub.rotation.z=Math.PI/2;hub.position.set(x*1.01,.4,z);g.add(hub);
+ }
+ g.userData.wheels=wheels;
+ g.userData.body=body;
+ scene.add(g);
+ return g;
+}
+
+function createPerson(x,z,color,axis="z"){
+ const g=new THREE.Group(),skin=mat(0xd8a77f);
+ const shirt=mat(color),pants=mat(0x273446);
+ cylinder(g,.14,.17,.52,shirt,0,1.1,0);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),skin);
+ head.position.y=1.5;g.add(head);
+ const legs=[];
+ for(const side of [-1,1]){
+  legs.push(box(g,.12,.48,.14,pants,side*.08,.63,0));
+  box(g,.1,.4,.12,skin,side*.2,1.13,0);
+ }
+ g.position.set(x,0,z);scene.add(g);
+ return {mesh:g,legs,axis,speed:rand(.5,1),
+  dir:Math.random()<.5?1:-1,homeX:x,homeZ:z,phase:rand(0,6)};
+}
+
+function createBuilding(x,z){
+ const w=rand(9,15),d=rand(9,15),h=rand(12,32);
+ const colors=[0x718392,0x8c8177,0x5c6d7b,0x92969a];
+ const g=new THREE.Group();
+ box(g,w,h,d,mat(colors[Math.floor(Math.random()*colors.length)]),0,h/2,0);
+ const win=mat(0x8fcce7,.35);
+ for(let y=3;y<h-2;y+=4){
+  for(let xx=-w/2+2;xx<w/2-1;xx+=3){
+   box(g,1,1.2,.04,win,xx,y,-d/2-.03);
+  }
+ }
+ g.position.set(x,0,z);scene.add(g);buildings.push({mesh:g,w,d});
+}
+
+function createTree(x,z){
+ const g=new THREE.Group();
+ cylinder(g,.2,.27,2,mat(0x68452b),0,1,0);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,8,7),mat(0x31753a));
+ crown.position.y=2.5;g.add(crown);
+ g.position.set(x,0,z);scene.add(g);
+}
+
+function createTraffic(x,z,color){
+ const g=new THREE.Group();
+ box(g,1.65,.52,3.5,mat(color),0,.57,0);
+ box(g,1.3,.5,1.3,mat(0x8cb1c5),0,.98,0);
+ const black=mat(0x151515);
+ for(const x of [-.86,.86])for(const z of [-1.1,1.1]){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,.16,10),black);
+  w.rotation.z=Math.PI/2;w.position.set(x,.3,z);g.add(w);
+ }
+ g.position.set(x,0,z);scene.add(g);
+ traffic.push({mesh:g,speed:rand(5,11)});
+}
+
+function buildWorld(){
+ scene.background=new THREE.Color(0x8bc8ee);
+ scene.fog=new THREE.Fog(0x8bc8ee,120,900);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x55604f,2));
+ const sun=new THREE.DirectionalLight(0xffffff,2);
+ sun.position.set(-100,150,-80);scene.add(sun);
+ box(scene,4000,.1,4000,mat(0x52744c),0,-.35,0);
+
+ const roadMat=mat(0x33373c),sideMat=mat(0xb8b9b1),lineMat=mat(0xf1ead2);
+ for(const p of roads){
+  box(scene,18,.13,2000,roadMat,p,-.12,0);
+  box(scene,2000,.13,18,roadMat,0,-.12,p);
+  box(scene,2000,.12,7,sideMat,0,-.08,p+SIDEWALK);
+  box(scene,2000,.12,7,sideMat,0,-.08,p-SIDEWALK);
+  box(scene,7,.12,2000,sideMat,p+SIDEWALK,-.08,0);
+  box(scene,7,.12,2000,sideMat,p-SIDEWALK,-.08,0);
+  for(let z=-1000;z<1000;z+=30)box(scene,.15,.02,8,lineMat,p,-.035,z);
+  for(let x=-1000;x<1000;x+=30)box(scene,8,.02,.15,lineMat,x,-.035,p);
+ }
+
+ for(let x=-950;x<950;x+=65)for(let z=-950;z<950;z+=65){
+  const bx=x+rand(-8,8),bz=z+rand(-8,8);
+  if(roads.some(p=>Math.abs(bx-p)<29)||roads.some(p=>Math.abs(bz-p)<29))continue;
+  if(Math.random()<.72)createBuilding(bx,bz);else createTree(bx,bz);
+ }
+
+ const colors=[0x2479db,0xc53c42,0x36824a,0xe0ad35,0xeeeeee];
+ for(let i=0;i<65;i++){
+  const r=roads[Math.floor(Math.random()*roads.length)];
+  const side=Math.random()<.5?-1:1,along=rand(-900,900);
+  if(Math.random()<.5)pedestrians.push(createPerson(r+side*SIDEWALK,along,colors[i%5],"z"));
+  else pedestrians.push(createPerson(along,r+side*SIDEWALK,colors[i%5],"x"));
+ }
+ for(let i=0;i<30;i++){
+  const r=roads[Math.floor(Math.random()*roads.length)];
+  createTraffic(r+(Math.random()<.5?-4:4),rand(-950,950),
+   [0xc52d36,0xececec,0x20242b,0xd4a931][i%4]);
+ }
+}
+
+function say(t){$("status").textContent=t}
+
+function setup(){
+ scene=new THREE.Scene();
+ camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,3000);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.domElement.style.position="fixed";
+ renderer.domElement.style.inset="0";
+ renderer.domElement.style.zIndex="0";
+ document.body.insertBefore(renderer.domElement,document.body.firstChild);
+ clock=new THREE.Clock();
+
+ buildWorld();
+ car=createCar(carColor);
+ updateCamera(1);
+
+ addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+ });
+ addEventListener("keydown",keyDown);
+ addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+ bindHold("gas","gas");bindHold("brake","brake");
+ bindHold("left","left");bindHold("right","right");
+
+ $("exitBtn").onclick=toggleFoot;
+ $("cameraBtn").onclick=changeCamera;
+ $("weatherBtn").onclick=changeWeather;
+ $("policeBtn").onclick=togglePolice;
+ $("saveBtn").onclick=saveGame;
+ $("garageBtn").onclick=()=>{
+  paused=true;$("garage").classList.remove("hidden");
+ };
+ $("closeGarage").onclick=()=>{
+  $("garage").classList.add("hidden");paused=false;clock.getDelta();
+ };
+ $("menuBtn").onclick=toggleMenu;
+ $("startBtn").onclick=()=>{
+  started=true;paused=false;
+  $("menu").classList.add("hidden");
+  clock.getDelta();say("Erkin haydash boshlandi!");
+ };
+ $("loadBtn").onclick=loadGame;
+ $("applyGarage").onclick=applyGarage;
+ $("repairBtn").onclick=repairCar;
+
+ $("startBtn").disabled=false;
+ $("startBtn").textContent="▶ O‘YINNI BOSHLASH";
+ $("loadBtn").disabled=false;
+ say("O‘yin tayyor!");
+ requestAnimationFrame(animate);
+}
+
+function bindHold(id,key){
+ const el=$(id);
+ const down=e=>{e.preventDefault();keys[key]=true;};
+ const up=e=>{e.preventDefault();keys[key]=false;};
+ el.addEventListener("pointerdown",down);
+ el.addEventListener("pointerup",up);
+ el.addEventListener("pointercancel",up);
+ el.addEventListener("lostpointercapture",up);
+ el.addEventListener("contextmenu",e=>e.preventDefault());
+}
+
+function keyDown(e){
+ const k=e.key.toLowerCase();keys[k]=true;
+ if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
+ if(k==="c"&&!e.repeat)changeCamera();
+ if(k==="e"&&!e.repeat)toggleFoot();
+ if(k==="escape"&&!e.repeat)toggleMenu();
+}
+
+function toggleMenu(){
+ if(!$("garage").classList.contains("hidden"))return;
+ paused=!paused;
+ $("menu").classList.toggle("hidden",!paused);
+ if(!paused){started=true;clock.getDelta();}
+}
+
+function changeCamera(){
+ cameraMode=(cameraMode+1)%3;
+ say("Kamera: "+["Orqa","Yaqin","Old"][cameraMode]);
+}
+
+function toggleFoot(){
+ if(!started||paused)return;
+ if(!onFoot){
+  person=createPerson(car.position.x-2.5*Math.cos(yaw),
+   car.position.z+2.5*Math.sin(yaw),0x2479db,"none");
+  person.mesh.rotation.y=yaw;onFoot=true;speed=0;
+  say("Piyoda rejimi: mashinaga yaqin borib E bosing");
+ }else{
+  if(person.mesh.position.distanceTo(car.position)>5){
+   say("Mashinaga yaqinroq boring!");return;
+  }
+  scene.remove(person.mesh);person=null;onFoot=false;
+  say("Mashinaga qaytdingiz");
+ }
+}
+
+function updateCar(dt){
+ const gas=keys.gas||keys.w||keys.arrowup;
+ const brake=keys.brake||keys.s||keys.arrowdown||keys[" "];
+ const left=keys.left||keys.a||keys.arrowleft;
+ const right=keys.right||keys.d||keys.arrowright;
+
+ if(gas)speed+=40*enginePower*dt;
+ else if(brake)speed-=80*dt;
+ else speed-=Math.sign(speed)*Math.min(Math.abs(speed),7*dt);
+
+ speed=clamp(speed,-25,220*enginePower);
+ steer+=(((right?1:0)-(left?1:0))-steer)*Math.min(1,dt*7);
+ if(Math.abs(speed)>.3)yaw-=steer*1.25*dt*Math.sign(speed)*Math.min(1,Math.abs(speed)/6);
+
+ car.position.x-=Math.sin(yaw)*speed*dt;
+ car.position.z-=Math.cos(yaw)*speed*dt;
+ car.rotation.y=yaw;
+ car.userData.wheels.forEach(w=>w.rotation.x+=speed*dt/.39);
+
+ for(const b of buildings){
+  if(Math.abs(car.position.x-b.mesh.position.x)<b.w/2+1&&
+     Math.abs(car.position.z-b.mesh.position.z)<b.d/2+2){
+   car.position.x+=Math.sin(yaw)*speed*dt*2;
+   car.position.z+=Math.cos(yaw)*speed*dt*2;
+   speed*=.25;say("Bino bilan to‘qnashuv!");
+  }
+ }
+ updateCamera(dt);
+}
+
+function updateCamera(dt){
+ const dist=cameraMode===0?10:cameraMode===1?6:1.3;
+ const h=cameraMode===2?2.4:cameraMode===1?3.5:5;
+ camera.position.lerp(new THREE.Vector3(
+  car.position.x+Math.sin(yaw)*dist,h,
+  car.position.z+Math.cos(yaw)*dist
+ ),Math.min(1,dt*5));
+ camera.lookAt(car.position.x-Math.sin(yaw)*2,1.1,
+  car.position.z-Math.cos(yaw)*2);
+}
+
+function updatePerson(dt){
+ if(!person)return;
+ let dx=0,dz=0;
+ if(keys.w||keys.arrowup)dz-=1;
+ if(keys.s||keys.arrowdown)dz+=1;
+ if(keys.a||keys.arrowleft)dx-=1;
+ if(keys.d||keys.arrowright)dx+=1;
+ if(dx||dz){
+  const l=Math.hypot(dx,dz);dx/=l;dz/=l;
+  person.mesh.position.x+=dx*5*dt;
+  person.mesh.position.z+=dz*5*dt;
+  person.mesh.rotation.y=Math.atan2(dx,dz);
+  person.phase=(person.phase||0)+dt*8;
+  person.legs[0].rotation.x=Math.sin(person.phase)*.5;
+  person.legs[1].rotation.x=-Math.sin(person.phase)*.5;
+ }
+ const a=person.mesh.rotation.y;
+ camera.position.lerp(new THREE.Vector3(
+  person.mesh.position.x+Math.sin(a)*6,3.8,
+  person.mesh.position.z+Math.cos(a)*6
+ ),Math.min(1,dt*4));
+ camera.lookAt(person.mesh.position.x,1,person.mesh.position.z);
+}
+
+function updatePedestrians(dt){
+ for(const p of pedestrians){
+  p.phase+=dt*5;
+  if(p.axis==="z"){
+   p.mesh.position.z+=p.dir*p.speed*dt;
+   if(Math.abs(p.mesh.position.z-p.homeZ)>8){p.dir*=-1;p.homeZ=p.mesh.position.z;}
+   p.mesh.rotation.y=p.dir>0?0:Math.PI;
+  }else if(p.axis==="x"){
+   p.mesh.position.x+=p.dir*p.speed*dt;
+   if(Math.abs(p.mesh.position.x-p.homeX)>8){p.dir*=-1;p.homeX=p.mesh.position.x;}
+   p.mesh.rotation.y=p.dir>0?Math.PI/2:-Math.PI/2;
+  }
+  p.legs[0].rotation.x=Math.sin(p.phase)*.35;
+  p.legs[1].rotation.x=-Math.sin(p.phase)*.35;
+ }
+}
+
+function updateTraffic(dt){
+ for(const t of traffic){
+  t.mesh.position.z+=t.speed*dt;
+  if(t.mesh.position.z>1000)t.mesh.position.z=-1000;
+  const dx=t.mesh.position.x-car.position.x;
+  const dz=t.mesh.position.z-car.position.z;
+  if(!onFoot&&Math.abs(dx)<1.7&&Math.abs(dz)<3.3&&Math.abs(speed)>5){
+   speed*=.65;say("Trafik bilan to‘qnashuv");
+  }
+ }
+}
+
+function changeWeather(){
+ weatherMode=(weatherMode+1)%3;
+ rain.forEach(r=>scene.remove(r));rain.length=0;
+ if(weatherMode===0){
+  scene.background.set(0x8bc8ee);scene.fog.color.set(0x8bc8ee);
+  scene.fog.near=120;scene.fog.far=900;$("weatherText").textContent="Quyoshli";
+ }else if(weatherMode===1){
+  scene.background.set(0x667783);scene.fog.color.set(0x667783);
+  scene.fog.near=50;scene.fog.far=500;$("weatherText").textContent="Tumanli";
+ }else{
+  scene.background.set(0x263746);scene.fog.color.set(0x263746);
+  scene.fog.near=40;scene.fog.far=400;$("weatherText").textContent="Yomg‘irli";
+  for(let i=0;i<180;i++){
+   const r=new THREE.Mesh(new THREE.BoxGeometry(.025,.5,.025),
+    new THREE.MeshBasicMaterial({color:0xb6dfff}));
+   r.position.set(rand(-80,80),rand(5,45),rand(-80,80));
+   scene.add(r);rain.push(r);
+  }
+ }
+ say("Ob-havo: "+$("weatherText").textContent);
+}
+
+function togglePolice(){
+ policeActive=!policeActive;
+ $("policeText").textContent=policeActive?"Faol":"O‘chiq";
+ if(policeActive&&!policeCar){
+  policeCar=new THREE.Group();
+  box(policeCar,1.85,.58,4.2,mat(0xe8eaf0),0,.68,0);
+  box(policeCar,1.5,.55,1.5,mat(0x26394e),0,1.1,0);
+  box(policeCar,.55,.12,.3,mat(0x2468ff),-.35,1.48,0);
+  box(policeCar,.55,.12,.3,mat(0xff2020),.35,1.48,0);
+  scene.add(policeCar);
+ }
+ say(policeActive?"Politsiya faollashdi":"Politsiya o‘chirildi");
+}
+
+function updatePolice(dt){
+ if(!policeActive||!policeCar)return;
+ const tx=car.position.x+Math.sin(yaw)*7;
+ const tz=car.position.z+Math.cos(yaw)*7;
+ const dx=tx-policeCar.position.x,dz=tz-policeCar.position.z;
+ const d=Math.hypot(dx,dz);
+ if(d>1){
+  policeCar.position.x+=dx/d*Math.min(d,12*dt);
+  policeCar.position.z+=dz/d*Math.min(d,12*dt);
+  policeCar.rotation.y=Math.atan2(-dx,-dz);
+ }
+ if(d<4&&Math.abs(speed)>100&&Date.now()>policeCooldown){
+  money=Math.max(0,money-100);policeCooldown=Date.now()+5000;
+  speed*=.6;say("Tezlik jarimasi: -$100");
+ }
+}
+
+function applyGarage(){
+ const selected=parseInt($("carColor").value,16);
+ const power=Number($("engine").value);
+ const cost=power===2?700:power===1.4?300:0;
+ if(power>enginePower&&money<cost){
+  $("garageMessage").textContent="Pul yetarli emas!";return;
+ }
+ if(power>enginePower)money-=cost;
+ enginePower=power;car.userData.body.color.set(selected);carColor=selected;
+ $("garageMessage").textContent="Sozlamalar qo‘llandi!";
+}
+
+function repairCar(){
+ if(money<200){$("garageMessage").textContent="Pul yetarli emas!";return;}
+ money-=200;$("garageMessage").textContent="Mashina ta’mirlandi!";
+}
+
+function saveGame(){
+ try{
+  localStorage.setItem("bmw-city-save",JSON.stringify({
+   x:car.position.x,z:car.position.z,yaw,speed,money,
+   carColor,enginePower,cameraMode,weatherMode,policeActive
+  }));
+  say("O‘yin saqlandi!");
+ }catch(e){say("Saqlash ishlamadi");}
+}
+
+function loadGame(){
+ try{
+  const raw=localStorage.getItem("bmw-city-save");
+  if(!raw){say("Saqlangan o‘yin topilmadi");return;}
+  const d=JSON.parse(raw);
+  car.position.set(Number(d.x)||0,0,Number(d.z)||0);
+  yaw=Number(d.yaw)||0;speed=Number(d.speed)||0;
+  money=Number.isFinite(Number(d.money))?Number(d.money):1000;
+  enginePower=[1,1.4,2].includes(Number(d.enginePower))?Number(d.enginePower):1;
+  cameraMode=clamp(Number(d.cameraMode)||0,0,2);
+  carColor=Number(d.carColor)||0x152b48;
+  car.userData.body.color.set(carColor);
+  const w=clamp(Number(d.weatherMode)||0,0,2);
+  while(weatherMode!==w)changeWeather();
+  if(Boolean(d.policeActive)!==policeActive)togglePolice();
+  started=true;paused=false;
+  $("menu").classList.add("hidden");$("garage").classList.add("hidden");
+  clock.getDelta();say("Saqlangan o‘yin yuklandi!");
+ }catch(e){say("Saqlangan o‘yin ochilmadi");}
+}
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(started&&!paused){
+  if(onFoot)updatePerson(dt);else updateCar(dt);
+  updatePedestrians(dt);updateTraffic(dt);updatePolice(dt);
+  for(const r of rain){
+   r.position.y-=30*dt;
+   if(r.position.y<0){
+    r.position.y=rand(25,50);
+    r.position.x=car.position.x+rand(-70,70);
+    r.position.z=car.position.z+rand(-70,70);
+   }
+  }
+ }
+ $("speed").textContent=Math.round(Math.abs(speed)*1.6);
+ $("money").textContent=money;
+ $("modeText").textContent=onFoot?"Piyoda":paused?"Pauza":started?"Haydash":"Menyu";
+ renderer.render(scene,camera);
+}
+
+setup();
+}
+
+boot();
+</script>
+</body>
+</html>
